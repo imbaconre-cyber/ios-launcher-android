@@ -56,7 +56,6 @@ import org.fossify.commons.extensions.onGlobalLayout
 import org.fossify.commons.extensions.performHapticFeedback
 import org.fossify.commons.extensions.realScreenSize
 import org.fossify.commons.extensions.showErrorToast
-import org.fossify.commons.extensions.navigationBarHeight
 import org.fossify.commons.extensions.showKeyboard
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.viewBinding
@@ -208,7 +207,10 @@ class MainActivity : SimpleActivity(), FlingListener {
                 val params =
                     binding.searchPill.layoutParams as android.widget.RelativeLayout.LayoutParams
                 val dotsGap = (36 * resources.displayMetrics.density).toInt()
-                params.bottomMargin = navigationBarHeight + dockHeightPx + dotsGap
+                val navBarHeight = resources.getDimensionPixelSize(
+                    resources.getIdentifier("navigation_bar_height", "dimen", "android")
+                )
+                params.bottomMargin = navBarHeight + dockHeightPx + dotsGap
                 binding.searchPill.layoutParams = params
             }
         }
