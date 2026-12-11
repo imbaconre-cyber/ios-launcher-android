@@ -6,13 +6,6 @@
     android:layout_height="wrap_content">
 
     <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/liquid_drawer_background"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clickable="false"
-        android:focusable="false" />
-
-    <androidx.compose.ui.platform.ComposeView
         android:id="@+id/liquid_search_background"
         android:layout_width="match_parent"
         android:layout_height="56dp"

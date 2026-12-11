@@ -42,8 +42,7 @@ import androidx.core.view.GestureDetectorCompat
 import androidx.core.view.isVisible
 import androidx.core.view.iterator
 import androidx.viewbinding.ViewBinding
-import com.ioslauncher.home.glass.bindLiquidDock
-import com.ioslauncher.home.glass.bindLiquidDrawerBackground
+import com.ioslauncher.home.glass.LiquidGlass
 import kotlinx.collections.immutable.toImmutableList
 import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.beVisible
@@ -161,12 +160,17 @@ class MainActivity : SimpleActivity(), FlingListener {
         mWidgetsFragmentY = mScreenHeight
         mMoveGestureThreshold = resources.getDimensionPixelSize(R.dimen.move_gesture_threshold)
 
-        // Liquid Glass: load the selected icon pack, then render glass bar and drawer surface.
+        // Liquid Glass: sample and blur the wallpaper ahead of the first frame.
         IconPackManager.reload(this)
-        binding.liquidDockBackground.bindLiquidDock()
-        binding.liquidDockBackground.layoutParams.height = mScreenHeight / config.homeRowCount.coerceAtLeast(2)
-        binding.liquidDockBackground.requestLayout()
-        binding.allAppsFragment.liquidDrawerBackground.bindLiquidDrawerBackground()
+        LiquidGlass.preload(this)
+
+        // Settings restored from older builds may have labels disabled; iOS
+        // home screens always show app names.
+        if (!config.wasIosGlassMigrated) {
+            config.showHomeAppLabels = true
+            config.showDrawerAppLabels = true
+            config.wasIosGlassMigrated = true
+        }
 
         arrayOf(
             binding.allAppsFragment.root as MyFragment<*>,
@@ -201,25 +205,35 @@ class MainActivity : SimpleActivity(), FlingListener {
             }
         }
 
-        binding.searchPill.post {
-            val dockHeightPx = binding.liquidDockBackground.layoutParams.height
-            if (dockHeightPx > 0) {
-                val params =
-                    binding.searchPill.layoutParams as android.widget.RelativeLayout.LayoutParams
-                val dotsGap = (20 * resources.displayMetrics.density).toInt()
-                val navBarHeight = resources.getDimensionPixelSize(
-                    resources.getIdentifier("navigation_bar_height", "dimen", "android")
-                )
-                params.bottomMargin = navBarHeight + dockHeightPx + dotsGap
-                binding.searchPill.layoutParams = params
-            }
+        binding.homeScreenGrid.root.viewTreeObserver.addOnGlobalLayoutListener {
+            positionSearchPill()
         }
+        binding.searchPill.post { positionSearchPill() }
 
         if (!isDefaultLauncher()) {
             requestHomeRole()
         }
 
         setupWallpaperColorListener()
+    }
+
+    private fun positionSearchPill() {
+        val grid = binding.homeScreenGrid.root
+        if (grid.width <= 0 || grid.height <= 0 || binding.mainHolder.height <= 0) {
+            return
+        }
+        val location = IntArray(2)
+        grid.getLocationOnScreen(location)
+        val panelTopOnScreen = location[1] + grid.getDockPanelRect().top
+        val gap = 10 * resources.displayMetrics.density
+        val bottomMargin =
+            (binding.mainHolder.height - panelTopOnScreen + gap).toInt().coerceAtLeast(0)
+        val params =
+            binding.searchPill.layoutParams as android.widget.RelativeLayout.LayoutParams
+        if (params.bottomMargin != bottomMargin) {
+            params.bottomMargin = bottomMargin
+            binding.searchPill.layoutParams = params
+        }
     }
 
     private fun setupWallpaperColorListener() {
@@ -230,6 +244,13 @@ class MainActivity : SimpleActivity(), FlingListener {
                     wallpaperSupportsDarkText = colors?.supportsDarkText() ?: run {
                         refreshWallpaperSupportsDarkText()
                         wallpaperSupportsDarkText
+                    }
+                    LiquidGlass.invalidate()
+                    binding.homeScreenGrid.root.post {
+                        binding.homeScreenGrid.root.invalidate()
+                    }
+                    binding.allAppsFragment.root.post {
+                        binding.allAppsFragment.root.invalidate()
                     }
                     if (!isAllAppsFragmentExpanded() && !isWidgetsFragmentExpanded()) {
                         runOnUiThread {
@@ -331,9 +352,6 @@ class MainActivity : SimpleActivity(), FlingListener {
             newColumnCount = config.homeColumnCount
         )
         binding.homeScreenGrid.root.refreshGridMetrics()
-        binding.liquidDockBackground.layoutParams.height =
-            mScreenHeight / config.homeRowCount.coerceAtLeast(2)
-        binding.liquidDockBackground.requestLayout()
         binding.homeScreenGrid.root.updateColors()
         binding.allAppsFragment.root.onResume()
     }

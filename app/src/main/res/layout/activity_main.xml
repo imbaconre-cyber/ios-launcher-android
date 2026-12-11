@@ -4,33 +4,28 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/liquid_dock_background"
-        android:layout_width="match_parent"
-        android:layout_height="96dp"
-        android:layout_alignParentBottom="true"
-        android:clickable="false"
-        android:focusable="false" />
-
     <include
         android:id="@+id/home_screen_grid"
         layout="@layout/home_screen_grid" />
 
-    <TextView
+    <com.ioslauncher.home.glass.LiquidGlassTextView
         android:id="@+id/search_pill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
         android:layout_centerHorizontal="true"
-        android:background="@drawable/ios_search_pill_bg"
         android:clickable="true"
         android:focusable="true"
         android:paddingStart="16dp"
         android:paddingTop="7dp"
         android:paddingEnd="18dp"
         android:paddingBottom="8dp"
+        android:shadowColor="#40000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2"
         android:text="@string/ios_search"
-        android:textColor="#E6FFFFFF"
+        android:textColor="#F2FFFFFF"
         android:textSize="13sp" />
 
     <include

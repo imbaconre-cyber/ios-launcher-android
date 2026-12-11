@@ -61,6 +61,7 @@ import com.ioslauncher.home.databinding.HomeScreenGridBinding
 import com.ioslauncher.home.extensions.config
 import com.ioslauncher.home.extensions.getDrawableForPackageName
 import com.ioslauncher.home.extensions.homeScreenGridItemsDB
+import com.ioslauncher.home.glass.LiquidGlass
 import com.ioslauncher.home.helpers.ITEM_TYPE_FOLDER
 import com.ioslauncher.home.helpers.ITEM_TYPE_ICON
 import com.ioslauncher.home.helpers.ITEM_TYPE_SHORTCUT
@@ -84,9 +85,14 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
     private lateinit var binding: HomeScreenGridBinding
     private var columnCount = context.config.homeColumnCount
     private var rowCount = context.config.homeRowCount
-    private var pageIndicatorsYPos = 0
     private val cells = mutableMapOf<Point, Rect>()
     private var dockCellY = 0
+    private var dockGlassBitmap: Bitmap? = null
+    private var dockGlassKey = ""
+    private var dockGlassGeneration = -1
+    private var folderGlassBitmap: Bitmap? = null
+    private var folderGlassKey = ""
+    private var folderGlassGeneration = -1
     var cellWidth = 0
     var cellHeight = 0
 
@@ -1272,6 +1278,8 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
                 handleMainGridItemDrawing(item, currentXFactor)
             }
 
+        drawDockGlass(canvas)
+
         gridItems
             .filter {
                 it.isSingleCellType() && it.docked && it.parentId == null &&
@@ -1350,9 +1358,9 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
                 (usableWidth - pageIndicatorsRequiredWidth) / 2 + sideMargins.left
             var currentPageIndicatorLeft = pageIndicatorsStart
             val dotsGap = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 14f, resources.displayMetrics
+                TypedValue.COMPLEX_UNIT_DIP, 6f, resources.displayMetrics
             )
-            val pageIndicatorY = pageIndicatorsYPos.toFloat() + sideMargins.top - dotsGap
+            val pageIndicatorY = getDockPanelRect().top - dotsGap - pageIndicatorRadius
             val pageIndicatorStep = pageIndicatorRadius * 2 + pageIndicatorMargin
             emptyPageIndicatorPaint.alpha =
                 (pager.getPageChangeIndicatorsAlpha() * 0.4f).toInt()
@@ -1389,18 +1397,28 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
             val rectOffset = width * folder.item.page - currentViewPosition
             folderRect.offset(rectOffset, 0f)
 
+            val folderGlass = getFolderGlassBitmap(folderRect)
             canvas.withScale(
                 x = folder.scale,
                 y = folder.scale,
                 pivotX = folderRect.centerX(),
                 pivotY = folderRect.centerY()
             ) {
-                canvas.drawRoundRect(
-                    folderRect,
-                    roundedCornerRadius / folder.scale,
-                    roundedCornerRadius / folder.scale,
-                    folderBackgroundPaint
-                )
+                if (folderGlass != null) {
+                    canvas.drawBitmap(
+                        folderGlass,
+                        folderRect.left.toFloat(),
+                        folderRect.top.toFloat(),
+                        null
+                    )
+                } else {
+                    canvas.drawRoundRect(
+                        folderRect,
+                        roundedCornerRadius / folder.scale,
+                        roundedCornerRadius / folder.scale,
+                        folderBackgroundPaint
+                    )
+                }
                 val textX = folderRect.left + folderPadding
                 val textY = folderRect.top + folderPadding
                 val staticLayout = StaticLayout.Builder
@@ -1537,6 +1555,78 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         isFirstDraw = false
     }
 
+    /**
+     * Screen-space (view-local) bounds of the liquid-glass dock capsule. Shared
+     * with MainActivity so the Search pill sits right above it.
+     */
+    fun getDockPanelRect(): RectF {
+        if (cells.isEmpty()) {
+            fillCellSizes()
+        }
+        val density = resources.displayMetrics.density
+        val iconTop = dockCellY + cellHeight - iconMargin - iconSize + sideMargins.top
+        val iconBottom = iconTop + iconSize
+        val verticalPad = 10f * density
+        val horizontalPad = 10f * density
+        val top = iconTop - verticalPad
+        val bottomLimit = height - sideMargins.bottom - 2f * density
+        val bottom = (iconBottom + verticalPad).coerceAtMost(bottomLimit)
+        val left = sideMargins.left + horizontalPad
+        val right = width - sideMargins.right - horizontalPad
+        return RectF(left, top, max(right, left + 1f), max(bottom, top + 1f))
+    }
+
+    private fun drawDockGlass(canvas: Canvas) {
+        val panel = getDockPanelRect()
+        if (panel.width() < 2f || panel.height() < 2f) {
+            return
+        }
+        val key = "${panel.width().toInt()}x${panel.height().toInt()}"
+        if (dockGlassBitmap == null || key != dockGlassKey ||
+            dockGlassGeneration != LiquidGlass.generation
+        ) {
+            val location = IntArray(2)
+            getLocationOnScreen(location)
+            dockGlassBitmap = LiquidGlass.renderPanel(
+                context,
+                location[0] + panel.left.toInt(),
+                location[1] + panel.top.toInt(),
+                panel.width().toInt(),
+                panel.height().toInt(),
+                panel.height() / 2f
+            )
+            dockGlassKey = key
+            dockGlassGeneration = LiquidGlass.generation
+        }
+        dockGlassBitmap?.let {
+            canvas.drawBitmap(it, panel.left, panel.top, null)
+        }
+    }
+
+    private fun getFolderGlassBitmap(rect: Rect): Bitmap? {
+        if (rect.width() <= 0 || rect.height() <= 0) {
+            return null
+        }
+        val key = "${rect.width()}x${rect.height()}@${rect.left},${rect.top}"
+        if (folderGlassBitmap == null || key != folderGlassKey ||
+            folderGlassGeneration != LiquidGlass.generation
+        ) {
+            val location = IntArray(2)
+            getLocationOnScreen(location)
+            folderGlassBitmap = LiquidGlass.renderPanel(
+                context,
+                location[0] + rect.left,
+                location[1] + rect.top,
+                rect.width(),
+                rect.height(),
+                min(rect.width(), rect.height()) * 0.12f
+            )
+            folderGlassKey = key
+            folderGlassGeneration = LiquidGlass.generation
+        }
+        return folderGlassBitmap
+    }
+
     private fun fillCellSizes() {
         cellWidth = getFakeWidth() / columnCount
         cellHeight = getFakeHeight() / rowCount
@@ -1554,7 +1644,6 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         iconSize = (baseIconSize * context.config.homeIconSizeScale / 100f)
             .roundToInt()
             .coerceAtLeast(24)
-        pageIndicatorsYPos = (rowCount - 1) * cellHeight + extraYMargin
         for (i in 0 until columnCount) {
             for (j in 0 until rowCount) {
                 val yMarginToAdd = if (j == rowCount - 1) 0 else extraYMargin

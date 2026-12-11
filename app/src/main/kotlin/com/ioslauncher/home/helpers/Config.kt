@@ -13,6 +13,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(WAS_HOME_SCREEN_INIT, false)
         set(wasHomeScreenInit) = prefs.edit().putBoolean(WAS_HOME_SCREEN_INIT, wasHomeScreenInit).apply()
 
+    var wasIosGlassMigrated: Boolean
+        get() = prefs.getBoolean(WAS_IOS_GLASS_MIGRATED, false)
+        set(value) = prefs.edit().putBoolean(WAS_IOS_GLASS_MIGRATED, value).apply()
+
     var homeColumnCount: Int
         get() = prefs.getInt(HOME_COLUMN_COUNT, COLUMN_COUNT)
         set(homeColumnCount) = prefs.edit().putInt(HOME_COLUMN_COUNT, homeColumnCount).apply()

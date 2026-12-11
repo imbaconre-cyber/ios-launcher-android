@@ -7,6 +7,7 @@ const val REPOSITORY_NAME = "Launcher"
 
 // shared prefs
 const val WAS_HOME_SCREEN_INIT = "was_home_screen_init"
+const val WAS_IOS_GLASS_MIGRATED = "was_ios_glass_migrated"
 const val HOME_ROW_COUNT = "home_row_count"
 const val HOME_COLUMN_COUNT = "home_column_count"
 const val DRAWER_COLUMN_COUNT = "drawer_column_count"

@@ -1,16 +1,10 @@
 package com.ioslauncher.home.extensions
 
-import android.graphics.drawable.LayerDrawable
-import android.view.RoundedCorner.POSITION_TOP_LEFT
-import android.view.RoundedCorner.POSITION_TOP_RIGHT
+import android.graphics.Color
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.drawable.toDrawable
-import org.fossify.commons.R
-import org.fossify.commons.extensions.applyColorFilter
+import com.ioslauncher.home.glass.LiquidGlassBackdropDrawable
 import org.fossify.commons.extensions.getProperBackgroundColor
-import org.fossify.commons.helpers.isSPlus
 
 fun View.animateScale(
     from: Float,
@@ -26,22 +20,18 @@ fun View.animateScale(
         scaleY = from
     }
 
+/**
+ * iOS-style app drawer background: the real wallpaper, blurred and saturated,
+ * with a theme-coloured scrim so labels stay readable in both light and dark
+ * themes. Replaces the old flat fill (and the empty Compose backdrop).
+ */
 fun View.setupDrawerBackground() {
-    val backgroundColor = context.getProperBackgroundColor()
-    background = backgroundColor.toDrawable()
-
-    val insets = rootWindowInsets
-    if (isSPlus() && insets != null) {
-        val topRightCorner = insets.getRoundedCorner(POSITION_TOP_RIGHT)?.radius ?: 0
-        val topLeftCorner = insets.getRoundedCorner(POSITION_TOP_LEFT)?.radius ?: 0
-        if (topRightCorner > 0 && topLeftCorner > 0) {
-            background = ResourcesCompat.getDrawable(
-                context.resources, R.drawable.bottom_sheet_bg, context.theme
-            ).apply {
-                (this as LayerDrawable)
-                    .findDrawableByLayerId(R.id.bottom_sheet_background)
-                    .applyColorFilter(backgroundColor)
-            }
-        }
-    }
+    val themeBackground = context.getProperBackgroundColor()
+    val scrim = Color.argb(
+        0x8A,
+        Color.red(themeBackground),
+        Color.green(themeBackground),
+        Color.blue(themeBackground)
+    )
+    background = LiquidGlassBackdropDrawable(context, scrim)
 }
