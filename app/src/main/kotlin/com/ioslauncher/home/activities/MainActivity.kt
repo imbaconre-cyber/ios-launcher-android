@@ -206,7 +206,7 @@ class MainActivity : SimpleActivity(), FlingListener {
             if (dockHeightPx > 0) {
                 val params =
                     binding.searchPill.layoutParams as android.widget.RelativeLayout.LayoutParams
-                val dotsGap = (36 * resources.displayMetrics.density).toInt()
+                val dotsGap = (20 * resources.displayMetrics.density).toInt()
                 val navBarHeight = resources.getDimensionPixelSize(
                     resources.getIdentifier("navigation_bar_height", "dimen", "android")
                 )
@@ -683,6 +683,7 @@ class MainActivity : SimpleActivity(), FlingListener {
         window.navigationBarColor = resources.getColor(R.color.semitransparent_navigation)
         binding.homeScreenGrid.root.fragmentExpanded()
         binding.homeScreenGrid.root.hideResizeLines()
+        binding.searchPill.visibility = android.view.View.GONE
 
         @SuppressLint("AccessibilityFocus")
         fragment.root.performAccessibilityAction(
@@ -714,6 +715,7 @@ class MainActivity : SimpleActivity(), FlingListener {
 
         window.navigationBarColor = Color.TRANSPARENT
         binding.homeScreenGrid.root.fragmentCollapsed()
+        binding.searchPill.visibility = android.view.View.VISIBLE
         updateStatusBarIcons()
         if (fragment is WidgetsFragmentBinding) {
             clearWidgetsSearch()
@@ -1154,8 +1156,8 @@ class MainActivity : SimpleActivity(), FlingListener {
                 ?: continue
 
             val rawBitmap = drawable.toBitmap(
-                width = max(drawable.intrinsicWidth, 1),
-                height = max(drawable.intrinsicHeight, 1),
+                width = 192,
+                height = 192,
                 config = Bitmap.Config.ARGB_8888
             )
             val shapedBitmap = IconShape.shapeBitmap(rawBitmap, config.iconShape)

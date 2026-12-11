@@ -91,26 +91,20 @@ class LaunchersAdapter(
                 binding.launcherLabel.beVisibleIf(activity.config.showDrawerAppLabels)
                 binding.launcherIcon.setPadding(iconPadding, iconPadding, iconPadding, 0)
 
-                if (launcher.drawable != null && binding.launcherIcon.tag == true) {
-                    binding.launcherIcon.setImageDrawable(launcher.drawable)
+                val iconDrawable = launcher.drawable
+                if (iconDrawable != null) {
+                    // Drawables are pre-decoded shaped bitmaps, so set them
+                    // directly. Going through Glide here left placeholders
+                    // (solid color circles) stuck on screen.
+                    binding.launcherIcon.setImageDrawable(iconDrawable)
+                    binding.launcherIcon.tag = true
                 } else {
-                    val placeholderDrawable = activity.resources.getColoredDrawableWithColor(
-                        drawableId = R.drawable.placeholder_drawable,
-                        color = launcher.thumbnailColor
+                    binding.launcherIcon.setImageDrawable(
+                        activity.resources.getColoredDrawableWithColor(
+                            drawableId = R.drawable.placeholder_drawable,
+                            color = launcher.thumbnailColor
+                        )
                     )
-                    Glide.with(activity)
-                        .load(launcher.drawable)
-                        .placeholder(placeholderDrawable)
-                        .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
-                        .into(object : DrawableImageViewTarget(binding.launcherIcon) {
-                            override fun onResourceReady(
-                                resource: Drawable,
-                                transition: Transition<in Drawable>?
-                            ) {
-                                super.onResourceReady(resource, transition)
-                                view.tag = true
-                            }
-                        })
                 }
 
                 setOnClickListener { itemClick(launcher) }

@@ -24,7 +24,6 @@
         android:layout_centerHorizontal="true"
         android:background="@drawable/ios_search_pill_bg"
         android:clickable="true"
-        android:elevation="6dp"
         android:focusable="true"
         android:paddingStart="16dp"
         android:paddingTop="7dp"
