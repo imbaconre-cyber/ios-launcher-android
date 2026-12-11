@@ -25,18 +25,11 @@ jobs:
         with:
           packages: 'platforms;android-36 build-tools;36.0.0 platform-tools'
 
-      - name: Generate release keystore (ephemeral; replaced by committed .signing keystore)
-        run: |
-          keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" \
-            -alias release -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass android -keypass android \
-            -dname "CN=iOS Launcher, O=iOS Launcher, C=US"
-
-      - name: Build foss release APK (minified, signed)
+      - name: Build foss release APK (minified, signed with committed key)
         env:
           SIGNING_KEY_ALIAS: release
           SIGNING_KEY_PASSWORD: android
-          SIGNING_STORE_FILE: ${{ runner.temp }}/release.keystore
+          SIGNING_STORE_FILE: ${{ github.workspace }}/.signing/release.keystore
           SIGNING_STORE_PASSWORD: android
         run: ./gradlew :app:assembleFossRelease --stacktrace --no-daemon
 
@@ -46,10 +39,3 @@ jobs:
           name: ios-launcher-release
           path: app/build/outputs/apk/foss/release/*.apk
           if-no-files-found: error
-
-      - name: Upload signing keystore (one-time bootstrap)
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-launcher-signing-keystore
-          path: ${{ runner.temp }}/release.keystore
-          if-no-files-found: warn
