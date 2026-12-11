@@ -1603,11 +1603,15 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
         }
     }
 
-    private fun getFolderGlassBitmap(rect: Rect): Bitmap? {
-        if (rect.width() <= 0 || rect.height() <= 0) {
+    private fun getFolderGlassBitmap(rect: RectF): Bitmap? {
+        val width = rect.width().toInt()
+        val height = rect.height().toInt()
+        if (width <= 0 || height <= 0) {
             return null
         }
-        val key = "${rect.width()}x${rect.height()}@${rect.left},${rect.top}"
+        val left = rect.left.toInt()
+        val top = rect.top.toInt()
+        val key = "${width}x${height}@$left,$top"
         if (folderGlassBitmap == null || key != folderGlassKey ||
             folderGlassGeneration != LiquidGlass.generation
         ) {
@@ -1615,11 +1619,11 @@ class HomeScreenGrid(context: Context, attrs: AttributeSet, defStyle: Int) :
             getLocationOnScreen(location)
             folderGlassBitmap = LiquidGlass.renderPanel(
                 context,
-                location[0] + rect.left,
-                location[1] + rect.top,
-                rect.width(),
-                rect.height(),
-                min(rect.width(), rect.height()) * 0.12f
+                location[0] + left,
+                location[1] + top,
+                width,
+                height,
+                min(width, height) * 0.12f
             )
             folderGlassKey = key
             folderGlassGeneration = LiquidGlass.generation

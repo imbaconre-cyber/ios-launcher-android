@@ -14,7 +14,6 @@ import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
-import android.os.Build
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import org.fossify.commons.helpers.ensureBackgroundThread
@@ -216,12 +215,7 @@ object LiquidGlass {
         val targetH = max((screenHeight * scale).toInt(), 1)
 
         val source = runCatching {
-            val wm = WallpaperManager.getInstance(context)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                wm.getBitmap()
-            } else {
-                wm.drawable?.toBitmap()
-            }
+            WallpaperManager.getInstance(context).drawable?.toBitmap()
         }.getOrNull()
 
         val out = createBitmap(targetW, targetH)
@@ -270,14 +264,9 @@ object LiquidGlass {
     }
 
     private fun fallbackGradient(canvas: Canvas, context: Context, bounds: Rect) {
-        val primary = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                WallpaperManager.getInstance(context)
-                    .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.primaryColor
-            } else {
-                null
-            }
-        }.getOrNull() ?: 0xFF3A4A6B.toInt()
+        // No readable wallpaper (live wallpaper or locked device): use a neutral
+        // graphite gradient so glass surfaces still read as glass.
+        val primary = 0xFF333F58.toInt()
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.shader = LinearGradient(
             bounds.left.toFloat(), bounds.top.toFloat(),
